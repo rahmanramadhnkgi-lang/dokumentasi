@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Report Pekerjaan IT — Periode November – Desember 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library html2pdf.js untuk direct download PDF tanpa dialog print -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -103,6 +105,23 @@
       color: var(--theme-primary);
     }
 
+    /* Mode khusus saat proses render file PDF agar tombol Edit/Hapus ikut tersembunyi */
+    .pdf-export-mode .no-print {
+      display: none !important;
+    }
+
+    .pdf-export-mode #reportSheet {
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+    }
+
+    .break-inside-avoid {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -131,10 +150,6 @@
         border: none !important;
         padding: 0 !important;
       }
-      .break-inside-avoid {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
     }
   </style>
 </head>
@@ -151,8 +166,8 @@
         <span class="text-[10px] text-white/80 block leading-none">Nov – Des 2026</span>
       </div>
     </div>
-    <button type="button" onclick="printReportNow()" class="bg-[#DFC28D] text-[#061E22] text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
-      🖨 Cetak PDF
+    <button type="button" onclick="downloadPdfDirect(this)" class="bg-[#DFC28D] text-[#061E22] text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
+      ⬇ Unduh PDF
     </button>
   </header>
 
@@ -214,7 +229,7 @@
               <button type="button" id="subnav-preview" onclick="navigateTo('preview')"
                 class="submenu-item-idle w-full flex items-center gap-2.5 px-3 py-2 rounded-r-xl text-xs font-semibold transition text-left">
                 <span>📄</span>
-                <span>Pratinjau & Cetak PDF</span>
+                <span>Pratinjau & Unduh PDF</span>
               </button>
             </div>
           </div>
@@ -283,12 +298,12 @@
               <p class="text-[11px] uppercase tracking-wider text-white/75 font-semibold">Ringkasan Operasional IT Support</p>
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">Dashboard Report Pekerjaan IT</h1>
               <p class="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
-                Periode November – Desember 2026. Klik tombol <b>Edit</b> pada kegiatan di bawah untuk melampirkan foto bukti dokumentasi sebelum mencetak PDF.
+                Periode November – Desember 2026. Klik tombol <b>Edit</b> pada kegiatan di bawah untuk melampirkan foto bukti dokumentasi sebelum mengunduh PDF.
               </p>
             </div>
-            <button type="button" onclick="printReportNow()"
+            <button type="button" onclick="downloadPdfDirect(this)"
               class="self-start md:self-auto bg-[#DFC28D] hover:bg-[#d4b275] text-[#061E22] text-xs font-extrabold px-4 py-3 rounded-xl shadow-sm transition shrink-0">
-              🖨 Cetak Laporan PDF
+              ⬇ Unduh Laporan PDF
             </button>
           </div>
 
@@ -346,8 +361,8 @@
                 <div class="flex items-center gap-3.5">
                   <div class="w-11 h-11 rounded-xl primary-btn text-white font-extrabold text-sm flex items-center justify-center shrink-0">📄</div>
                   <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Pratinjau & Cetak PDF</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Lihat hasil dokumen A4 siap cetak</p>
+                    <h3 class="text-sm font-extrabold text-slate-900">Pratinjau & Unduh PDF</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Lihat hasil dokumen A4 siap unduh</p>
                   </div>
                 </div>
                 <span class="text-slate-400 font-bold">›</span>
@@ -468,7 +483,7 @@
             <div class="border-b border-slate-200 pb-4">
               <h2 class="text-lg font-extrabold text-slate-900">Form Pengaturan Kop & Pengesahan Laporan</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Sesuaikan judul dokumen, periode filter bulan cetak, nama penyusun, dan kolom tanda tangan atasan.
+                Sesuaikan judul dokumen, periode filter bulan unduh, nama penyusun, dan kolom tanda tangan atasan.
               </p>
             </div>
 
@@ -523,7 +538,7 @@
           </div>
         </section>
 
-        <!-- HALAMAN 4: PRATINJAU & CETAK PDF DOKUMEN LAPORAN (A4) -->
+        <!-- HALAMAN 4: PRATINJAU & UNDUH PDF DOKUMEN LAPORAN (A4) -->
         <section id="section-preview" class="hidden space-y-4">
           <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div class="flex items-center gap-2">
@@ -541,9 +556,9 @@
                 class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
                 + Tambah Kegiatan
               </button>
-              <button type="button" onclick="window.print()"
+              <button type="button" onclick="downloadPdfDirect(this)"
                 class="primary-btn text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-sm transition">
-                🖨 Cetak / Simpan PDF (A4)
+                ⬇ Unduh File PDF (A4)
               </button>
             </div>
           </div>
@@ -875,9 +890,64 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function printReportNow() {
-      navigateTo('preview');
-      setTimeout(() => window.print(), 200);
+    // FUNGSI BARU: UNDUH PDF LANGSUNG TANPA DIALOG PRINT
+    async function downloadPdfDirect(btnEl) {
+      if (typeof html2pdf === 'undefined') {
+        alert('Library pembuat PDF sedang dimuat, silakan coba beberapa detik lagi.');
+        return;
+      }
+
+      const originalText = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '⏳ Memproses PDF...';
+      }
+
+      // Pastikan halaman preview terbuka & ter-render sempurna agar elemen tidak display:none
+      if (currentRoute !== 'preview') {
+        navigateTo('preview');
+      }
+
+      // Beri jeda singkat agar DOM dan gambar Base64 selesai dirender
+      await new Promise(resolve => setTimeout(resolve, 250));
+
+      const element = document.getElementById('reportSheet');
+      const periodSuffix = {
+        'ALL': 'Nov_Des_2026',
+        '2026-11': 'November_2026',
+        '2026-12': 'Desember_2026'
+      }[appState.meta.periodFilter] || 'Nov_Des_2026';
+
+      const filename = `Report_Pekerjaan_IT_${periodSuffix}.pdf`;
+
+      document.body.classList.add('pdf-export-mode');
+
+      const opt = {
+        margin:       [12, 10, 12, 10], // top, left, bottom, right (mm)
+        filename:     filename,
+        image:        { type: 'jpeg', quality: 0.92 },
+        html2canvas:  {
+          scale: 2,
+          useCORS: true,
+          letterRendering: true,
+          scrollY: 0
+        },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+
+      try {
+        await html2pdf().set(opt).from(element).save();
+      } catch (err) {
+        console.error('Gagal membuat PDF:', err);
+        alert('Terjadi kendala saat membuat file PDF.');
+      } finally {
+        document.body.classList.remove('pdf-export-mode');
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalText;
+        }
+      }
     }
 
     function setTheme(themeName) {
