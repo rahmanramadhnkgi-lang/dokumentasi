@@ -162,7 +162,7 @@
       </button>
       <div>
         <span class="font-extrabold text-xs tracking-wider block gold-text">REPORT PEKERJAAN IT</span>
-        <span id="mobileSyncBadge" class="text-[10px] text-amber-300 block leading-none">⏳ Menghubungkan Cloud...</span>
+        <span id="mobileSyncBadge" class="text-[10px] text-amber-300 block leading-none">⏳ Menghubungkan RTDB...</span>
       </div>
     </div>
     <button type="button" onclick="downloadPdfDirect(this)" class="bg-[#DFC28D] text-[#061E22] text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
@@ -282,7 +282,7 @@
       </div>
 
       <div id="cloudStatusFooter" class="p-4 border-t border-slate-200/70 text-[11px] font-bold text-amber-600">
-        ⏳ Menghubungkan Firebase...
+        ⏳ Menghubungkan Realtime DB...
       </div>
     </aside>
 
@@ -294,10 +294,10 @@
         <section id="section-dashboard" class="no-print space-y-6">
           <div class="brand-gradient rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-white/75 font-semibold">Ringkasan Operasional IT Support (Cloud Sync)</p>
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-semibold">Ringkasan Operasional IT Support (Realtime Database)</p>
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">Dashboard Report Pekerjaan IT</h1>
               <p class="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
-                Periode November – Desember 2026. Data & foto tersinkronisasi otomatis antar Laptop dan HP melalui Firebase Cloud.
+                Periode November – Desember 2026. Data & foto tersinkronisasi otomatis antar Laptop dan HP secara real-time.
               </p>
             </div>
             <button type="button" onclick="downloadPdfDirect(this)"
@@ -451,7 +451,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <span class="text-xs font-extrabold text-[#0D3B43] block">Lampiran Foto Dokumentasi</span>
-                    <span class="text-[11px] text-slate-500">Maksimal 4–5 foto per kegiatan agar ukuran dokumen cloud tetap ringan & cepat dimuat di HP.</span>
+                    <span class="text-[11px] text-slate-500">Pilih 1 atau beberapa foto sekaligus. Otomatis dikompresi agar cepat tampil di HP.</span>
                   </div>
                   <label class="self-start sm:self-auto cursor-pointer primary-btn text-xs font-bold px-4 py-2.5 rounded-xl transition">
                     <span>+ Upload Foto Dokumentasi</span>
@@ -482,7 +482,7 @@
             <div class="border-b border-slate-200 pb-4">
               <h2 class="text-lg font-extrabold text-slate-900">Form Pengaturan Kop & Pengesahan Laporan</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Perubahan kop otomatis tersinkronisasi ke Cloud Firebase.
+                Perubahan kop otomatis tersinkronisasi ke Realtime Database.
               </p>
             </div>
 
@@ -636,12 +636,13 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+      getDatabase, ref, set, remove, onValue, update
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBnztHrxEMAAp-KxAHd-Tdb3SQ6p191tW8",
       authDomain: "portal-report-f6ae9.firebaseapp.com",
+      databaseURL: "https://portal-report-f6ae9-default-rtdb.firebaseio.com",
       projectId: "portal-report-f6ae9",
       storageBucket: "portal-report-f6ae9.firebasestorage.app",
       messagingSenderId: "141526538933",
@@ -650,9 +651,9 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const COL_ACTIVITIES = 'it_report_activities_2026';
-    const DOC_META = doc(db, 'it_report_settings', 'meta_nov_des_2026');
+    const rtdb = getDatabase(app);
+    const REF_ACTIVITIES = ref(rtdb, 'portal_report_it/activities');
+    const REF_META = ref(rtdb, 'portal_report_it/meta');
 
     const DEFAULT_MAPPED_ACTIVITIES = [
       {
@@ -851,10 +852,10 @@
       const mobile = document.getElementById('mobileSyncBadge');
       if (state === 'ok') {
         footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-emerald-600';
-        footer.textContent = text || '☁ Cloud Sync Aktif';
+        footer.textContent = text || '☁ Realtime DB Aktif';
         if (mobile) {
           mobile.className = 'text-[10px] text-emerald-300 block leading-none';
-          mobile.textContent = text || '☁ Cloud Sync Aktif';
+          mobile.textContent = text || '☁ Realtime DB Aktif';
         }
       } else if (state === 'syncing') {
         footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-amber-600';
@@ -865,54 +866,56 @@
         }
       } else {
         footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-red-600';
-        footer.textContent = text || '⚠ Cek Firestore Rules';
+        footer.textContent = text || '⚠ Cek Rules RTDB';
         if (mobile) {
           mobile.className = 'text-[10px] text-red-300 block leading-none';
-          mobile.textContent = text || '⚠ Cek Firestore Rules';
+          mobile.textContent = text || '⚠ Cek Rules RTDB';
         }
       }
     }
 
     async function seedDefaultActivitiesToCloud() {
       updateCloudBadge('syncing', '⏳ Menyiapkan data awal...');
-      const batch = writeBatch(db);
+      const activitiesMap = {};
       for (const act of DEFAULT_MAPPED_ACTIVITIES) {
-        batch.set(doc(db, COL_ACTIVITIES, act.id), act);
+        activitiesMap[act.id] = act;
       }
-      batch.set(DOC_META, appState.meta);
-      await batch.commit();
-      updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+      await set(ref(rtdb, 'portal_report_it'), {
+        meta: appState.meta,
+        activities: activitiesMap
+      });
+      updateCloudBadge('ok', '☁ Realtime DB Aktif');
     }
 
     function initRealtimeCloud() {
-      onSnapshot(DOC_META, (snap) => {
+      onValue(REF_META, (snap) => {
         if (snap.exists()) {
-          appState.meta = { ...appState.meta, ...snap.data() };
+          appState.meta = { ...appState.meta, ...snap.val() };
           syncInputsFromState();
           renderAllViews();
         }
       }, (err) => {
         console.error(err);
-        updateCloudBadge('err', '⚠ Aktifkan Firestore Database');
+        updateCloudBadge('err', '⚠ Gagal koneksi RTDB');
       });
 
       let initialChecked = false;
-      onSnapshot(collection(db, COL_ACTIVITIES), async (snapshot) => {
-        if (snapshot.empty && !initialChecked) {
+      onValue(REF_ACTIVITIES, async (snapshot) => {
+        if (!snapshot.exists() && !initialChecked) {
           initialChecked = true;
           await seedDefaultActivitiesToCloud();
           return;
         }
         initialChecked = true;
-        const list = [];
-        snapshot.forEach(d => list.push(d.data()));
+        const val = snapshot.val() || {};
+        const list = Object.values(val);
         list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
         appState.activities = list;
         renderAllViews();
-        updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+        updateCloudBadge('ok', '☁ Realtime DB Aktif');
       }, (err) => {
         console.error(err);
-        updateCloudBadge('err', '⚠ Aktifkan Firestore Database');
+        updateCloudBadge('err', '⚠ Error akses RTDB');
       });
     }
 
@@ -1063,13 +1066,13 @@
           const img = new Image();
           img.onload = function() {
             const canvas = document.createElement('canvas');
-            const maxW = 850;
+            const maxW = 900;
             const scale = Math.min(1, maxW / img.width);
             canvas.width = img.width * scale;
             canvas.height = img.height * scale;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
           };
           img.src = e.target.result;
         };
@@ -1145,22 +1148,14 @@
         photos: JSON.parse(JSON.stringify(draftPhotos))
       };
 
-      const byteSize = new Blob([JSON.stringify(itemObj)]).size;
-      if (byteSize > 980000) {
-        alert('Total ukuran foto pada kegiatan ini terlalu besar (> 950 KB). Kurangi jumlah foto pada satu kegiatan (maksimal 5–6 foto).');
-        btn.disabled = false;
-        btn.textContent = origLabel;
-        return;
-      }
-
       try {
-        updateCloudBadge('syncing', '⏳ Mengunggah ke Cloud...');
-        await setDoc(doc(db, COL_ACTIVITIES, itemObj.id), itemObj);
+        updateCloudBadge('syncing', '⏳ Mengunggah ke RTDB...');
+        await set(ref(rtdb, `portal_report_it/activities/${itemObj.id}`), itemObj);
         window.resetActivityForm();
         window.navigateTo('preview');
       } catch (err) {
         console.error(err);
-        alert('Gagal menyimpan ke Firebase: ' + err.message);
+        alert('Gagal menyimpan ke Realtime Database: ' + err.message);
         updateCloudBadge('err', '⚠ Gagal simpan');
       } finally {
         btn.disabled = false;
@@ -1191,7 +1186,7 @@
       if (!confirm('Hapus kegiatan ini dari laporan cloud?')) return;
       try {
         updateCloudBadge('syncing', '⏳ Menghapus...');
-        await deleteDoc(doc(db, COL_ACTIVITIES, id));
+        await remove(ref(rtdb, `portal_report_it/activities/${id}`));
       } catch (err) {
         alert('Gagal menghapus: ' + err.message);
       }
@@ -1209,7 +1204,7 @@
     };
 
     window.resetToDefaultData = async function() {
-      if (!confirm('Muat ulang seluruh 19 deskripsi kegiatan bawaan ke Cloud?')) return;
+      if (!confirm('Muat ulang seluruh 19 deskripsi kegiatan bawaan ke Realtime Database?')) return;
       await seedDefaultActivitiesToCloud();
       alert('Seluruh deskripsi kegiatan berhasil dimuat ulang ke Cloud!');
     };
@@ -1235,8 +1230,8 @@
       metaSaveTimer = setTimeout(async () => {
         try {
           updateCloudBadge('syncing', '⏳ Menyimpan kop...');
-          await setDoc(DOC_META, appState.meta);
-          updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+          await set(REF_META, appState.meta);
+          updateCloudBadge('ok', '☁ Realtime DB Aktif');
         } catch (err) {
           console.error(err);
         }
@@ -1258,7 +1253,7 @@
       if (appState.activities.length === 0) {
         dashList.innerHTML = `
           <div class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center text-xs text-slate-400">
-            Memuat data dari Cloud atau belum ada kegiatan IT tercatat.
+            Memuat data dari Realtime Database atau belum ada kegiatan IT tercatat.
           </div>
         `;
       } else {
@@ -1399,12 +1394,16 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && parsed.meta && Array.isArray(parsed.activities)) {
-            updateCloudBadge('syncing', '⏳ Mengunggah backup ke Cloud...');
-            await setDoc(DOC_META, parsed.meta);
+            updateCloudBadge('syncing', '⏳ Mengunggah backup ke RTDB...');
+            const activitiesMap = {};
             for (const act of parsed.activities) {
-              await setDoc(doc(db, COL_ACTIVITIES, act.id), act);
+              activitiesMap[act.id] = act;
             }
-            alert('Seluruh data & foto dari file backup berhasil diunggah ke Cloud Firebase!');
+            await set(ref(rtdb, 'portal_report_it'), {
+              meta: parsed.meta,
+              activities: activitiesMap
+            });
+            alert('Seluruh data & foto dari file backup berhasil diunggah ke Realtime Database!');
           }
         } catch (err) {
           alert('Gagal memulihkan file JSON: ' + err.message);
