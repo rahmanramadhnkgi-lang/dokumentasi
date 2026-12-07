@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Report Pekerjaan IT — Periode November – Desember 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Library html2pdf.js untuk direct download PDF tanpa dialog print -->
+  <!-- Library html2pdf.js untuk direct download PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -105,7 +105,6 @@
       color: var(--theme-primary);
     }
 
-    /* Mode khusus saat proses render file PDF agar tombol Edit/Hapus ikut tersembunyi */
     .pdf-export-mode .no-print {
       display: none !important;
     }
@@ -163,7 +162,7 @@
       </button>
       <div>
         <span class="font-extrabold text-xs tracking-wider block gold-text">REPORT PEKERJAAN IT</span>
-        <span class="text-[10px] text-white/80 block leading-none">Nov – Des 2026</span>
+        <span id="mobileSyncBadge" class="text-[10px] text-amber-300 block leading-none">⏳ Menghubungkan Cloud...</span>
       </div>
     </div>
     <button type="button" onclick="downloadPdfDirect(this)" class="bg-[#DFC28D] text-[#061E22] text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
@@ -282,8 +281,8 @@
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-200/70 text-[10px] text-slate-400">
-        Auto-Save Browser Aktif
+      <div id="cloudStatusFooter" class="p-4 border-t border-slate-200/70 text-[11px] font-bold text-amber-600">
+        ⏳ Menghubungkan Firebase...
       </div>
     </aside>
 
@@ -295,10 +294,10 @@
         <section id="section-dashboard" class="no-print space-y-6">
           <div class="brand-gradient rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-white/75 font-semibold">Ringkasan Operasional IT Support</p>
+              <p class="text-[11px] uppercase tracking-wider text-white/75 font-semibold">Ringkasan Operasional IT Support (Cloud Sync)</p>
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">Dashboard Report Pekerjaan IT</h1>
               <p class="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
-                Periode November – Desember 2026. Klik tombol <b>Edit</b> pada kegiatan di bawah untuk melampirkan foto bukti dokumentasi sebelum mengunduh PDF.
+                Periode November – Desember 2026. Data & foto tersinkronisasi otomatis antar Laptop dan HP melalui Firebase Cloud.
               </p>
             </div>
             <button type="button" onclick="downloadPdfDirect(this)"
@@ -452,7 +451,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <span class="text-xs font-extrabold text-[#0D3B43] block">Lampiran Foto Dokumentasi</span>
-                    <span class="text-[11px] text-slate-500">Bisa pilih beberapa foto sekaligus, lalu beri keterangan singkat di bawah tiap foto.</span>
+                    <span class="text-[11px] text-slate-500">Maksimal 4–5 foto per kegiatan agar ukuran dokumen cloud tetap ringan & cepat dimuat di HP.</span>
                   </div>
                   <label class="self-start sm:self-auto cursor-pointer primary-btn text-xs font-bold px-4 py-2.5 rounded-xl transition">
                     <span>+ Upload Foto Dokumentasi</span>
@@ -470,7 +469,7 @@
                 </button>
                 <button type="submit" id="btnSubmitActivity"
                   class="primary-btn text-xs font-extrabold px-6 py-2.5 rounded-xl shadow-sm transition">
-                  ✓ Simpan Kegiatan & Lihat Laporan
+                  ✓ Simpan ke Cloud & Lihat Laporan
                 </button>
               </div>
             </form>
@@ -483,7 +482,7 @@
             <div class="border-b border-slate-200 pb-4">
               <h2 class="text-lg font-extrabold text-slate-900">Form Pengaturan Kop & Pengesahan Laporan</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                Sesuaikan judul dokumen, periode filter bulan unduh, nama penyusun, dan kolom tanda tangan atasan.
+                Perubahan kop otomatis tersinkronisasi ke Cloud Firebase.
               </p>
             </div>
 
@@ -634,8 +633,26 @@
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'report_it_sidebar_nov_des_2026_v3';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBnztHrxEMAAp-KxAHd-Tdb3SQ6p191tW8",
+      authDomain: "portal-report-f6ae9.firebaseapp.com",
+      projectId: "portal-report-f6ae9",
+      storageBucket: "portal-report-f6ae9.firebasestorage.app",
+      messagingSenderId: "141526538933",
+      appId: "1:141526538933:web:305fd584e9cc98895cbcfc",
+      measurementId: "G-SBYRV8HMJR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const COL_ACTIVITIES = 'it_report_activities_2026';
+    const DOC_META = doc(db, 'it_report_settings', 'meta_nov_des_2026');
 
     const DEFAULT_MAPPED_ACTIVITIES = [
       {
@@ -821,14 +838,85 @@
         signDate: 'Bandung, 7 Desember 2026',
         supervisor: 'Management / General Manager'
       },
-      activities: JSON.parse(JSON.stringify(DEFAULT_MAPPED_ACTIVITIES))
+      activities: []
     };
 
     let draftPhotos = [];
     let currentRoute = 'dashboard';
     let reportMenuExpanded = false;
+    let metaSaveTimer = null;
 
-    function toggleSidebar(open) {
+    function updateCloudBadge(state, text) {
+      const footer = document.getElementById('cloudStatusFooter');
+      const mobile = document.getElementById('mobileSyncBadge');
+      if (state === 'ok') {
+        footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-emerald-600';
+        footer.textContent = text || '☁ Cloud Sync Aktif';
+        if (mobile) {
+          mobile.className = 'text-[10px] text-emerald-300 block leading-none';
+          mobile.textContent = text || '☁ Cloud Sync Aktif';
+        }
+      } else if (state === 'syncing') {
+        footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-amber-600';
+        footer.textContent = text || '⏳ Menyinkronkan...';
+        if (mobile) {
+          mobile.className = 'text-[10px] text-amber-300 block leading-none';
+          mobile.textContent = text || '⏳ Menyinkronkan...';
+        }
+      } else {
+        footer.className = 'p-4 border-t border-slate-200/70 text-[11px] font-bold text-red-600';
+        footer.textContent = text || '⚠ Cek Firestore Rules';
+        if (mobile) {
+          mobile.className = 'text-[10px] text-red-300 block leading-none';
+          mobile.textContent = text || '⚠ Cek Firestore Rules';
+        }
+      }
+    }
+
+    async function seedDefaultActivitiesToCloud() {
+      updateCloudBadge('syncing', '⏳ Menyiapkan data awal...');
+      const batch = writeBatch(db);
+      for (const act of DEFAULT_MAPPED_ACTIVITIES) {
+        batch.set(doc(db, COL_ACTIVITIES, act.id), act);
+      }
+      batch.set(DOC_META, appState.meta);
+      await batch.commit();
+      updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+    }
+
+    function initRealtimeCloud() {
+      onSnapshot(DOC_META, (snap) => {
+        if (snap.exists()) {
+          appState.meta = { ...appState.meta, ...snap.data() };
+          syncInputsFromState();
+          renderAllViews();
+        }
+      }, (err) => {
+        console.error(err);
+        updateCloudBadge('err', '⚠ Aktifkan Firestore Database');
+      });
+
+      let initialChecked = false;
+      onSnapshot(collection(db, COL_ACTIVITIES), async (snapshot) => {
+        if (snapshot.empty && !initialChecked) {
+          initialChecked = true;
+          await seedDefaultActivitiesToCloud();
+          return;
+        }
+        initialChecked = true;
+        const list = [];
+        snapshot.forEach(d => list.push(d.data()));
+        list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        appState.activities = list;
+        renderAllViews();
+        updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+      }, (err) => {
+        console.error(err);
+        updateCloudBadge('err', '⚠ Aktifkan Firestore Database');
+      });
+    }
+
+    window.toggleSidebar = function(open) {
       const sidebar = document.getElementById('leftSidebar');
       const backdrop = document.getElementById('sidebarBackdrop');
       if (open) {
@@ -838,9 +926,9 @@
         sidebar.classList.add('-translate-x-full');
         backdrop.classList.add('hidden');
       }
-    }
+    };
 
-    function toggleReportSubmenu(forceState) {
+    window.toggleReportSubmenu = function(forceState) {
       reportMenuExpanded = typeof forceState === 'boolean' ? forceState : !reportMenuExpanded;
       const list = document.getElementById('reportSubmenuList');
       const arrow = document.getElementById('reportSubmenuArrow');
@@ -851,15 +939,12 @@
         list.classList.add('hidden');
         arrow.classList.remove('rotate-180');
       }
-    }
+    };
 
-    function navigateTo(route) {
+    window.navigateTo = function(route) {
       currentRoute = route;
       const isReportChild = ['form-input', 'form-meta', 'preview'].includes(route);
-
-      if (isReportChild) {
-        toggleReportSubmenu(true);
-      }
+      if (isReportChild) window.toggleReportSubmenu(true);
 
       const navDash = document.getElementById('nav-dashboard');
       const navReportParent = document.getElementById('nav-report-parent');
@@ -886,12 +971,11 @@
       });
 
       renderAllViews();
-      toggleSidebar(false);
+      window.toggleSidebar(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    };
 
-    // FUNGSI BARU: UNDUH PDF LANGSUNG TANPA DIALOG PRINT
-    async function downloadPdfDirect(btnEl) {
+    window.downloadPdfDirect = async function(btnEl) {
       if (typeof html2pdf === 'undefined') {
         alert('Library pembuat PDF sedang dimuat, silakan coba beberapa detik lagi.');
         return;
@@ -903,12 +987,10 @@
         btnEl.innerHTML = '⏳ Memproses PDF...';
       }
 
-      // Pastikan halaman preview terbuka & ter-render sempurna agar elemen tidak display:none
       if (currentRoute !== 'preview') {
-        navigateTo('preview');
+        window.navigateTo('preview');
       }
 
-      // Beri jeda singkat agar DOM dan gambar Base64 selesai dirender
       await new Promise(resolve => setTimeout(resolve, 250));
 
       const element = document.getElementById('reportSheet');
@@ -919,19 +1001,13 @@
       }[appState.meta.periodFilter] || 'Nov_Des_2026';
 
       const filename = `Report_Pekerjaan_IT_${periodSuffix}.pdf`;
-
       document.body.classList.add('pdf-export-mode');
 
       const opt = {
-        margin:       [12, 10, 12, 10], // top, left, bottom, right (mm)
+        margin:       [12, 10, 12, 10],
         filename:     filename,
         image:        { type: 'jpeg', quality: 0.92 },
-        html2canvas:  {
-          scale: 2,
-          useCORS: true,
-          letterRendering: true,
-          scrollY: 0
-        },
+        html2canvas:  { scale: 2, useCORS: true, letterRendering: true, scrollY: 0 },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
       };
@@ -948,15 +1024,15 @@
           btnEl.innerHTML = originalText;
         }
       }
-    }
+    };
 
-    function setTheme(themeName) {
+    window.setTheme = function(themeName) {
       document.body.classList.remove('theme-emerald', 'theme-navy', 'theme-espresso');
       if (themeName && themeName !== 'default') {
         document.body.classList.add(`theme-${themeName}`);
       }
       try { localStorage.setItem('report_it_theme', themeName || 'default'); } catch (e) {}
-    }
+    };
 
     function formatTanggalIndo(isoDate) {
       if (!isoDate) return '-';
@@ -987,13 +1063,13 @@
           const img = new Image();
           img.onload = function() {
             const canvas = document.createElement('canvas');
-            const maxW = 1000;
+            const maxW = 850;
             const scale = Math.min(1, maxW / img.width);
             canvas.width = img.width * scale;
             canvas.height = img.height * scale;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.78));
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
           };
           img.src = e.target.result;
         };
@@ -1001,7 +1077,7 @@
       });
     }
 
-    async function handlePhotoFiles(event) {
+    window.handlePhotoFiles = async function(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
 
@@ -1012,7 +1088,7 @@
       }
       event.target.value = '';
       renderDraftPhotos();
-    }
+    };
 
     function renderDraftPhotos() {
       const container = document.getElementById('draftPhotosContainer');
@@ -1025,10 +1101,10 @@
         <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2 relative">
           <img src="${p.dataUrl}" alt="Preview" class="w-full h-32 object-cover rounded-lg bg-slate-100">
           <input type="text" value="${escapeHtml(p.caption)}"
-            oninput="draftPhotos[${idx}].caption = this.value"
+            oninput="window.updateDraftCaption(${idx}, this.value)"
             placeholder="Keterangan foto..."
             class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-1.5">
-          <button type="button" onclick="removeDraftPhoto(${idx})"
+          <button type="button" onclick="window.removeDraftPhoto(${idx})"
             class="absolute top-3.5 right-3.5 bg-red-600 text-white text-xs font-bold w-6 h-6 rounded-full shadow">
             ✕
           </button>
@@ -1036,13 +1112,22 @@
       `).join('');
     }
 
-    function removeDraftPhoto(idx) {
+    window.updateDraftCaption = function(idx, val) {
+      if (draftPhotos[idx]) draftPhotos[idx].caption = val;
+    };
+
+    window.removeDraftPhoto = function(idx) {
       draftPhotos.splice(idx, 1);
       renderDraftPhotos();
-    }
+    };
 
-    function handleSaveActivity(e) {
+    window.handleSaveActivity = async function(e) {
       e.preventDefault();
+      const btn = document.getElementById('btnSubmitActivity');
+      const origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Menyimpan ke Cloud...';
+
       const editId = document.getElementById('editActivityId').value;
       const date = document.getElementById('actDate').value;
       const location = document.getElementById('actLocation').value.trim();
@@ -1060,20 +1145,30 @@
         photos: JSON.parse(JSON.stringify(draftPhotos))
       };
 
-      if (editId) {
-        const idx = appState.activities.findIndex(a => a.id === editId);
-        if (idx !== -1) appState.activities[idx] = itemObj;
-      } else {
-        appState.activities.push(itemObj);
+      const byteSize = new Blob([JSON.stringify(itemObj)]).size;
+      if (byteSize > 980000) {
+        alert('Total ukuran foto pada kegiatan ini terlalu besar (> 950 KB). Kurangi jumlah foto pada satu kegiatan (maksimal 5–6 foto).');
+        btn.disabled = false;
+        btn.textContent = origLabel;
+        return;
       }
 
-      appState.activities.sort((a, b) => a.date.localeCompare(b.date));
-      resetActivityForm();
-      persistStorage();
-      navigateTo('preview');
-    }
+      try {
+        updateCloudBadge('syncing', '⏳ Mengunggah ke Cloud...');
+        await setDoc(doc(db, COL_ACTIVITIES, itemObj.id), itemObj);
+        window.resetActivityForm();
+        window.navigateTo('preview');
+      } catch (err) {
+        console.error(err);
+        alert('Gagal menyimpan ke Firebase: ' + err.message);
+        updateCloudBadge('err', '⚠ Gagal simpan');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+    };
 
-    function editActivity(id) {
+    window.editActivity = function(id) {
       const item = appState.activities.find(a => a.id === id);
       if (!item) return;
 
@@ -1087,43 +1182,44 @@
       renderDraftPhotos();
 
       document.getElementById('formActivityHeading').textContent = 'Edit Kegiatan & Dokumentasi Pekerjaan IT';
-      document.getElementById('btnSubmitActivity').textContent = '✓ Simpan Perubahan';
+      document.getElementById('btnSubmitActivity').textContent = '✓ Simpan Perubahan ke Cloud';
       document.getElementById('btnCancelEdit').classList.remove('hidden');
-      navigateTo('form-input');
-    }
+      window.navigateTo('form-input');
+    };
 
-    function deleteActivity(id) {
-      if (!confirm('Hapus kegiatan ini dari laporan?')) return;
-      appState.activities = appState.activities.filter(a => a.id !== id);
-      persistStorage();
-      renderAllViews();
-    }
+    window.deleteActivity = async function(id) {
+      if (!confirm('Hapus kegiatan ini dari laporan cloud?')) return;
+      try {
+        updateCloudBadge('syncing', '⏳ Menghapus...');
+        await deleteDoc(doc(db, COL_ACTIVITIES, id));
+      } catch (err) {
+        alert('Gagal menghapus: ' + err.message);
+      }
+    };
 
-    function resetActivityForm() {
+    window.resetActivityForm = function() {
       document.getElementById('activityForm').reset();
       document.getElementById('editActivityId').value = '';
       document.getElementById('actDate').value = '2026-12-07';
       draftPhotos = [];
       renderDraftPhotos();
       document.getElementById('formActivityHeading').textContent = 'Form Input Kegiatan & Dokumentasi Pekerjaan IT';
-      document.getElementById('btnSubmitActivity').textContent = '✓ Simpan Kegiatan & Lihat Laporan';
+      document.getElementById('btnSubmitActivity').textContent = '✓ Simpan ke Cloud & Lihat Laporan';
       document.getElementById('btnCancelEdit').classList.add('hidden');
-    }
+    };
 
-    function resetToDefaultData() {
-      if (!confirm('Muat ulang seluruh 19 deskripsi kegiatan bawaan? Perubahan manual yang belum di-backup akan ditimpa.')) return;
-      appState.activities = JSON.parse(JSON.stringify(DEFAULT_MAPPED_ACTIVITIES));
-      persistStorage();
-      renderAllViews();
-      alert('Seluruh deskripsi kegiatan berhasil dimuat ulang!');
-    }
+    window.resetToDefaultData = async function() {
+      if (!confirm('Muat ulang seluruh 19 deskripsi kegiatan bawaan ke Cloud?')) return;
+      await seedDefaultActivitiesToCloud();
+      alert('Seluruh deskripsi kegiatan berhasil dimuat ulang ke Cloud!');
+    };
 
-    function syncQuickPeriod(val) {
+    window.syncQuickPeriod = function(val) {
       document.getElementById('periodFilter').value = val;
-      saveAndRender();
-    }
+      window.saveAndRender();
+    };
 
-    function saveAndRender() {
+    window.saveAndRender = function() {
       appState.meta.title = document.getElementById('metaTitle').value;
       appState.meta.company = document.getElementById('metaCompany').value;
       appState.meta.periodFilter = document.getElementById('periodFilter').value;
@@ -1133,22 +1229,24 @@
       appState.meta.supervisor = document.getElementById('metaSupervisor').value;
 
       document.getElementById('previewPeriodQuick').value = appState.meta.periodFilter;
-      persistStorage();
       renderAllViews();
-    }
 
-    function persistStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        console.warn('Penyimpanan browser penuh.');
-      }
-    }
+      clearTimeout(metaSaveTimer);
+      metaSaveTimer = setTimeout(async () => {
+        try {
+          updateCloudBadge('syncing', '⏳ Menyimpan kop...');
+          await setDoc(DOC_META, appState.meta);
+          updateCloudBadge('ok', '☁ Cloud Sync Aktif');
+        } catch (err) {
+          console.error(err);
+        }
+      }, 600);
+    };
 
     function renderAllViews() {
       const m = appState.meta;
-      const novCount = appState.activities.filter(a => a.date.startsWith('2026-11')).length;
-      const decCount = appState.activities.filter(a => a.date.startsWith('2026-12')).length;
+      const novCount = appState.activities.filter(a => (a.date || '').startsWith('2026-11')).length;
+      const decCount = appState.activities.filter(a => (a.date || '').startsWith('2026-12')).length;
       const totalPhotos = appState.activities.reduce((acc, a) => acc + (a.photos ? a.photos.length : 0), 0);
 
       document.getElementById('dash-stat-total').textContent = appState.activities.length;
@@ -1160,7 +1258,7 @@
       if (appState.activities.length === 0) {
         dashList.innerHTML = `
           <div class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center text-xs text-slate-400">
-            Belum ada data kegiatan IT untuk periode November – Desember 2026.
+            Memuat data dari Cloud atau belum ada kegiatan IT tercatat.
           </div>
         `;
       } else {
@@ -1181,11 +1279,11 @@
               <span class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg">
                 📷 ${(item.photos || []).length} Foto
               </span>
-              <button type="button" onclick="editActivity('${item.id}')"
+              <button type="button" onclick="window.editActivity('${item.id}')"
                 class="text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-lg">
                 Edit
               </button>
-              <button type="button" onclick="deleteActivity('${item.id}')"
+              <button type="button" onclick="window.deleteActivity('${item.id}')"
                 class="text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 px-3 py-1.5 rounded-lg">
                 Hapus
               </button>
@@ -1216,7 +1314,7 @@
 
       const filtered = appState.activities.filter(a => {
         if (m.periodFilter === 'ALL') return true;
-        return a.date.startsWith(m.periodFilter);
+        return (a.date || '').startsWith(m.periodFilter);
       });
 
       document.getElementById('viewTotalCount').textContent = `${filtered.length} Kegiatan`;
@@ -1266,11 +1364,11 @@
                 <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                   ${escapeHtml(item.status)}
                 </span>
-                <button type="button" onclick="editActivity('${item.id}')"
+                <button type="button" onclick="window.editActivity('${item.id}')"
                   class="no-print text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
                   Edit
                 </button>
-                <button type="button" onclick="deleteActivity('${item.id}')"
+                <button type="button" onclick="window.deleteActivity('${item.id}')"
                   class="no-print text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg">
                   Hapus
                 </button>
@@ -1285,34 +1383,35 @@
       }).join('');
     }
 
-    function exportBackupJson() {
+    window.exportBackupJson = function() {
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `Report_Pekerjaan_IT_Nov_Des_2026.json`;
       a.click();
-    }
+    };
 
-    function importBackupJson(event) {
+    window.importBackupJson = async function(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && parsed.meta && Array.isArray(parsed.activities)) {
-            appState = parsed;
-            syncInputsFromState();
-            persistStorage();
-            renderAllViews();
-            alert('Data laporan & foto berhasil dipulihkan!');
+            updateCloudBadge('syncing', '⏳ Mengunggah backup ke Cloud...');
+            await setDoc(DOC_META, parsed.meta);
+            for (const act of parsed.activities) {
+              await setDoc(doc(db, COL_ACTIVITIES, act.id), act);
+            }
+            alert('Seluruh data & foto dari file backup berhasil diunggah ke Cloud Firebase!');
           }
         } catch (err) {
-          alert('Format file JSON tidak valid.');
+          alert('Gagal memulihkan file JSON: ' + err.message);
         }
       };
       reader.readAsText(file);
-    }
+    };
 
     function syncInputsFromState() {
       document.getElementById('metaTitle').value = appState.meta.title || '';
@@ -1325,23 +1424,16 @@
       document.getElementById('metaSupervisor').value = appState.meta.supervisor || '';
     }
 
-    window.onload = () => {
+    window.addEventListener('DOMContentLoaded', () => {
       try {
         const savedTheme = localStorage.getItem('report_it_theme');
-        if (savedTheme) setTheme(savedTheme);
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && Array.isArray(parsed.activities) && parsed.activities.length > 0) {
-            appState = parsed;
-          }
-        }
+        if (savedTheme) window.setTheme(savedTheme);
       } catch (e) {}
 
       syncInputsFromState();
       renderDraftPhotos();
-      renderAllViews();
-    };
+      initRealtimeCloud();
+    });
   </script>
 </body>
 </html>
